@@ -124,6 +124,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 LOGIN_MAX_FAILURES = 5          # lockout after 5 wrong passwords ...
 LOGIN_LOCK_MINUTES = 15         # ... for 15 minutes
+MFA_ISSUER = "Tourism IS"       # name shown in the authenticator app
+MFA_SHARED_SECRET = os.environ.get("MFA_SHARED_SECRET", "")   # DEMO ONLY: when set, EVERY user (also new ones) gets this one authenticator key
+# Optional "everyone uses the same authenticator key" mode (demo / class project ONLY: whoever knows the key can make the
+# code for every account, so the second factor protects nothing). Empty = each user gets their own key via QR code.
+MFA_SHARED_SECRET = os.environ.get("MFA_SHARED_SECRET", "").strip().replace(" ", "").upper()
+MFA_TICKET_MINUTES = 5          # time allowed between the password step and typing the 6-digit code
 
 # ---- REST framework ---------------------------------------------------------
 REST_FRAMEWORK = {

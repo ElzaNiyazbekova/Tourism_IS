@@ -6,6 +6,13 @@ export interface User {
   role: 'tourist' | 'guide' | 'manager' | 'analyst' | 'admin';
   preferred_language: Lang; mfa_enabled: boolean;
 }
+/** Step 1 of login/register: the server asks for a 6-digit authenticator code (all roles). */
+export interface MfaChallenge {
+  mfa_token: string;
+  mfa_required?: boolean;                                            // MFA already set up
+  mfa_setup_required?: boolean;                                      // first time: show QR code
+  secret?: string; otpauth_uri?: string; qr_svg?: string;
+}
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[]; }
 
 export interface Destination { id: number; name: string; country: string; }

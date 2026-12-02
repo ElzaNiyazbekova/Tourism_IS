@@ -102,7 +102,7 @@ class FlexStateView(APIView):
                 "can_cancel": active and now <= deadline,
                 "cancel_deadline": deadline.isoformat(),
                 "can_undo": undo_until is not None, "undo_until": undo_until,
-                "can_handover": active and offer is None,
+                "can_handover": b.status == Booking.CONFIRMED and offer is None,       # only a PAID booking can be handed over
                 "handover": {"id": offer.pk, "to_email": offer.to_email, "expires_at": offer.expires_at.isoformat()} if offer else None,
             })
         return Response(out)

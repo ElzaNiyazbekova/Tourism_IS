@@ -75,7 +75,7 @@ export class RegisterComponent {
     this.error.set('');
     this.apiError.set(null);
     this.auth.register({ ...this.form.getRawValue(), preferred_language: this.language.lang() }).subscribe({
-      next: () => this.router.navigateByUrl('/tours'),
+      next: () => this.router.navigateByUrl('/mfa'),
       error: e => {
         const err = toApiError(e);
         this.apiError.set(err);

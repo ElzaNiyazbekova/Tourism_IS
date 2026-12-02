@@ -86,6 +86,9 @@ interface Flash { kind: 'success' | 'danger'; text: string; }
               @if (t.s.can_handover) {
                 <button class="btn btn-outline-primary btn-sm" (click)="openHandover(t.b.id)">{{ 'flex.handover' | translate }}</button>
               }
+              @if (t.b.status === 'Pending') {
+                <span class="small text-body-secondary align-self-center">{{ 'flex.handover_needs_payment' | translate }}</span>
+              }
               <button class="btn btn-link btn-sm" (click)="toggleTimeline(t.b.id)" [attr.aria-expanded]="timelineOpen() === t.b.id">
                 {{ (timelineOpen() === t.b.id ? 'flex.hide_history' : 'flex.history') | translate }}</button>
             </div>

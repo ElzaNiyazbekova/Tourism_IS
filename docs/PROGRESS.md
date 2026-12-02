@@ -27,7 +27,7 @@ Problem: double-booking of guides/seats. Who: independent tourists + local guide
 Done: pay endpoint with Pay/Fail + payment screen; admin create/edit/deactivate of tours and departures (EN/RU/KK titles); aggregate-only analyst report;
 constraint script now `22 PASS, 0 FAIL` on PostgreSQL (hand-written schema and Django-built schema); 47 backend tests green on PostgreSQL and SQLite.
 Found and fixed: the PostgreSQL-only constraints were never applied by Django (hook did not fire); a leftover Django admin site was removed.
-Not done (Phase 3+): MFA, search, guide profile, notifications, reviews, cancellation, expiry command, audit-log screen, charts.
+Done: MFA (TOTP) for all roles. Not done (Phase 3+): search, guide profile, notifications, reviews, cancellation, expiry command, audit-log screen, charts.
 | Member | Task | Checkable result |
 |---|---|---|
 | Elza | run `verify_constraints.sql` on the team database; commit `db/schema.sql` | `22 PASS, 0 FAIL` pasted in the PR |

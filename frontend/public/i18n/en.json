@@ -139,7 +139,15 @@
     "login_button": "Log in",
     "register_button": "Sign up",
     "no_account": "No account yet?",
-    "have_account": "Already registered?"
+    "have_account": "Already registered?",
+    "mfa_title": "Two-step verification",
+    "mfa_enter_hint": "Open your authenticator app and enter the 6-digit code for Tourism IS.",
+    "mfa_setup_title": "Set up your authenticator app",
+    "mfa_setup_hint": "1. Install Google Authenticator, Microsoft Authenticator or Authy. 2. Scan this QR code. 3. Enter the 6-digit code it shows.",
+    "mfa_manual": "Can't scan? Enter this key manually:",
+    "mfa_code": "6-digit code",
+    "mfa_verify_button": "Verify",
+    "mfa_back": "Back to log in"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -192,11 +200,12 @@
       "window_closed": "The undo time has run out."
     },
     "handover": {
-      "not_allowed": "Only a Pending or Confirmed booking can be handed over.",
+      "not_allowed": "Only a paid (Confirmed) booking can be handed over.",
       "exists": "This booking already has an open offer.",
       "self": "You cannot hand a seat to yourself.",
       "not_found": "Offer not found.",
-      "closed": "This offer is no longer open."
+      "closed": "This offer is no longer open.",
+      "not_paid": "Pay for this booking first. Only a paid booking can be handed over."
     },
     "payment": {
       "already_paid": "This booking is already paid.",
@@ -209,7 +218,9 @@
       "too_large": "The photo is larger than 5 MB.",
       "too_many": "A tour can have at most 10 photos.",
       "bad_order": "The photo list changed. Reload the page and try again."
-    }
+    },
+    "mfa_invalid_code": "Wrong or expired code. Check the time on your phone and try again.",
+    "mfa_token_invalid": "Your sign-in step expired. Please log in again."
   },
   "payment": {
     "title": "Payment",
@@ -426,7 +437,8 @@
       "checked_at": "Checked at",
       "head": "Head hash",
       "head_hint": "Copy this value somewhere outside the database now and then; it proves the log up to today."
-    }
+    },
+    "handover_needs_payment": "Pay first to hand this ticket over."
   },
   "notifications": {
     "cancelled": "Your booking {{ref}} was cancelled.",

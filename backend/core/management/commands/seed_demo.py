@@ -20,6 +20,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.management.commands.mfa_setup import DEMO_SECRET as DEMO_MFA_SECRET, enrol_demo
 from accounts.models import Guide, Role, User
 from bookings.models import AuditLog, Booking, Notification, Payment
 from catalog.models import Departure, Destination, PackageTranslation, Review, TourPackage, TourPhoto
@@ -128,6 +129,9 @@ class Command(BaseCommand):
                                          phone=f"+7 700 200 00 0{i + 1}")
             guides.append(Guide.objects.create(user=u, languages_spoken=langs,
                                                bio=f"Licensed local guide, {3 + i} years of experience (fictional)."))
+
+        # two-factor login for ALL demo accounts (shared demo secret, see Runner.md); real users enrol themselves at first login
+        enrol_demo()
 
         # --- catalogue ------------------------------------------------------
         dests = [Destination.objects.create(name=n, country=c) for n, c in DESTINATIONS]
@@ -254,6 +258,8 @@ class Command(BaseCommand):
             f"{len(departures)} departures, {len(made)} bookings {by_status}, "
             f"{Payment.objects.count()} payments, {Review.objects.count()} reviews, {photo_count} tour photos."))
         self.stdout.write(f"Demo password for every demo account: {DEMO_PASSWORD}")
+        self.stdout.write(f"MFA is ON for every demo account. Authenticator key: {DEMO_MFA_SECRET}  "
+                          "(or run: python manage.py mfa_setup <email> --show-code)")
 
     def _wipe(self):
         """Delete in dependency order (all FKs are RESTRICT, so order matters)."""

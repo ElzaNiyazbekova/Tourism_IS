@@ -108,7 +108,9 @@ class CancelTests(Base):
         p = self.c.get(f"/api/bookings/{late.pk}/cancel-preview").data
         self.assertFalse(p["allowed"])
         self.assertEqual(p["reason_key"], "errors.cancel.too_late")
-        self.assertTrue(p["handover_possible"])
+        self.assertFalse(p["handover_possible"])                 # unpaid -> no handover
+        pay(self.c, late)
+        self.assertTrue(self.c.get(f"/api/bookings/{late.pk}/cancel-preview").data["handover_possible"])
 
     def test_C8_freed_seats_can_be_booked_again(self):
         full = make_departure(seats=1)
@@ -246,11 +248,14 @@ class UndoTests(Base):
 
     def test_U7_flex_state_reports_undo_and_cancel_rules(self):
         near = book(self.c, make_departure(start_in_days=1, seats=5), 1)
+        unpaid = book(self.c, make_departure(start_in_days=2, seats=5), 1)
+        pay(self.c, near)
         far = book(self.c, self.dep, 1)
         self.c.post(f"/api/bookings/{far.pk}/cancel")
         state = {s["booking_id"]: s for s in self.c.get("/api/bookings/flex-state").data}
         self.assertFalse(state[near.pk]["can_cancel"])
         self.assertTrue(state[near.pk]["can_handover"])
+        self.assertFalse(state[unpaid.pk]["can_handover"])       # not paid yet
         self.assertTrue(state[far.pk]["can_undo"])
         self.assertFalse(state[far.pk]["can_handover"])
 
@@ -261,6 +266,7 @@ class HandoverTests(Base):
         self.friend = make_user("tourist", email="friend@example.com", full_name="Friend One")
         self.fc = client_for(self.friend)
         self.b = book(self.c, self.dep, 2)
+        pay(self.c, self.b)                                      # only a paid (Confirmed) booking can be handed over
 
     def offer(self, email="friend@example.com", b=None):
         return self.c.post(f"/api/bookings/{(b or self.b).pk}/handover", {"email": email, "message": "enjoy"}, format="json")
@@ -283,6 +289,7 @@ class HandoverTests(Base):
 
     def test_H2_works_inside_the_3_day_lock_window(self):
         late = book(self.c, make_departure(start_in_days=1, seats=5), 1)
+        pay(self.c, late)                                        # handover needs a paid booking
         self.assertEqual(self.c.post(f"/api/bookings/{late.pk}/cancel").status_code, 409)
         self.assertEqual(self.offer(b=late).status_code, 201)
 
@@ -337,9 +344,18 @@ class HandoverTests(Base):
         self.b.refresh_from_db()
         self.assertEqual(self.b.user, self.tourist)
 
-    def test_H10_pending_offer_never_outlives_the_payment_deadline(self):
-        t = SeatTransfer.objects.get(pk=self.offer().data["id"])
-        self.assertLessEqual(t.expires_at, Booking.objects.get(pk=self.b.pk).expires_at)
+    def test_H10_unpaid_ticket_cannot_be_handed_over(self):
+        unpaid = book(self.c, make_departure(start_in_days=10, seats=5), 1)          # Pending = not paid
+        r = self.offer(b=unpaid)
+        self.assertEqual((r.status_code, r.data["code"]), (409, "handover_not_paid"))
+        self.assertFalse(SeatTransfer.objects.filter(booking=unpaid).exists())
+        pay(self.c, unpaid)                                                           # after paying it works
+        self.assertEqual(self.offer(b=unpaid).status_code, 201)
+
+    def test_H12_cancelled_or_expired_ticket_cannot_be_handed_over(self):
+        self.c.post(f"/api/bookings/{self.b.pk}/cancel")
+        r = self.offer()
+        self.assertEqual((r.status_code, r.data["code"]), (409, "handover_not_allowed"))
 
     def test_H11_receiver_gets_a_notification_only_if_account_exists(self):
         self.offer()

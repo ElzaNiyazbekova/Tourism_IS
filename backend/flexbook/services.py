@@ -86,7 +86,7 @@ def cancel_preview(user, booking_id):
     return {"allowed": reason is None, "reason_key": reason, "deadline": deadline,
             "seats_returned": b.travelers_count, "was_paid": b.status == Booking.CONFIRMED,
             "undo_minutes": _undo_minutes(),
-            "handover_possible": b.status in Booking.ACTIVE and b.departure.start_at > now}
+            "handover_possible": b.status == Booking.CONFIRMED and b.departure.start_at > now}
 
 
 def cancel_booking(user, booking_id):
@@ -180,9 +180,12 @@ def initiate_handover(user, booking_id, email, message=""):
         with transaction.atomic():
             booking = _lock_booking(user, booking_id)
             now = timezone.now()
-            if booking.status not in Booking.ACTIVE:
+            if booking.status == Booking.PENDING:        # rule: an unpaid ticket cannot be handed over
+                raise ApiError("handover_not_paid", "errors.handover.not_paid",
+                               "Pay for this booking first. Only a paid (Confirmed) booking can be handed over.", 409)
+            if booking.status != Booking.CONFIRMED:
                 raise ApiError("handover_not_allowed", "errors.handover.not_allowed",
-                               "Only a Pending or Confirmed booking can be handed over.", 409)
+                               "Only a paid (Confirmed) booking can be handed over.", 409)
             if booking.departure.start_at <= now:
                 raise ApiError("departure_in_past", "errors.booking.departure_in_past",
                                "This departure has already started.", 409)
@@ -234,7 +237,7 @@ def accept_handover(user, transfer_id):
                 raise ApiError("handover_closed", "errors.handover.closed", "This offer is no longer open.", 409)
             booking = (Booking.objects.select_for_update(of=("self",)).select_related("departure")
                        .get(pk=t.booking_id))
-            if booking.status not in Booking.ACTIVE or booking.user_id != t.from_user_id:
+            if booking.status != Booking.CONFIRMED or booking.user_id != t.from_user_id:
                 raise ApiError("handover_closed", "errors.handover.closed", "This offer is no longer open.", 409)
             if booking.departure.start_at <= now:
                 raise ApiError("departure_in_past", "errors.booking.departure_in_past",

@@ -42,11 +42,15 @@ Open http://localhost:4200.
 
 ## 5. Log in
 - **Tourist:** `tourist1@example.com` / `Demo#Tourism2026`
-- **Staff (manager, analyst, admin):** the same password, plus a 6-digit code. Get it with this command in the backend terminal:
+- **Every account has two-step login:** password, then a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy ...).
+  The seeded demo accounts (`tourist1-5`, `guide1-6`, `manager`, `analyst`, `admin` @example.com, same password) all share the demo key `JBSWY3DPEHPK3PXP`:
+  add it to the app once (Enter a setup key, time-based) and it gives the code for all of them. No phone? Get the current code in the backend terminal:
   ```powershell
   python manage.py mfa_setup manager@example.com --show-code
   ```
-  Or add the key `JBSWY3DPEHPK3PXP` to an authenticator app on your phone.
+  Already have a database seeded before MFA existed? Switch it on for everybody with `python manage.py mfa_setup --all`.
+  A new user who registers (or any user without MFA) sees a QR code at the first login and scans it once.
+  Lost phone: `python manage.py mfa_setup user@example.com --reset`, then the user scans a fresh QR code at the next login.
 
 ## 6. Run the tests and demos
 ```powershell

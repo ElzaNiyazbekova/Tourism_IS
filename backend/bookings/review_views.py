@@ -43,6 +43,8 @@ class ReviewBookingSerializer(BookingSerializer):
             return "confirmed_after_departure_end"
         if obj.status == Booking.PENDING and obj.departure.end_at <= now:
             return "pending_after_departure_end"
+        if obj.status == Booking.EXPIRED and obj.payments.filter(status=Payment.SUCCESS).exists():
+            return "expired_with_successful_payment"
         return "status_mismatch"
 
     def get_suggested_status(self, obj):
@@ -55,6 +57,8 @@ class ReviewBookingSerializer(BookingSerializer):
             return Booking.COMPLETED
         if obj.status == Booking.PENDING and obj.departure.end_at <= now:
             return Booking.EXPIRED
+        if obj.status == Booking.EXPIRED and obj.payments.filter(status=Payment.SUCCESS).exists():
+            return Booking.COMPLETED if obj.departure.end_at <= now else Booking.CONFIRMED
         return obj.status
 
 
@@ -70,6 +74,7 @@ class ReviewBookingsView(generics.ListAPIView):
                     Q(status=Booking.COMPLETED, departure__end_at__gt=now)
                     | Q(status=Booking.CONFIRMED, departure__end_at__lte=now)
                     | Q(status=Booking.PENDING, departure__end_at__lte=now)
+                    | Q(status=Booking.EXPIRED, payments__status=Payment.SUCCESS)
                 )
                 .distinct()
                 .select_related("user", "departure__guide__user", "departure__package")

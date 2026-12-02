@@ -245,7 +245,8 @@
       "exception": {
         "completed_before_departure_end": "Статус Completed до окончания выезда",
         "confirmed_after_departure_end": "Статус Confirmed после окончания выезда",
-        "pending_after_departure_end": "Статус Pending после окончания выезда"
+        "pending_after_departure_end": "Статус Pending после окончания выезда",
+        "expired_with_successful_payment": "Статус Expired при успешной оплате"
       },
       "successful_paid": "Успешно оплачено",
       "free_seats": "Свободных мест",

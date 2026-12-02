@@ -245,7 +245,8 @@
       "exception": {
         "completed_before_departure_end": "Жөнелу аяқталмай тұрып Completed мәртебесі",
         "confirmed_after_departure_end": "Жөнелу аяқталғаннан кейін Confirmed мәртебесі",
-        "pending_after_departure_end": "Жөнелу аяқталғаннан кейін Pending мәртебесі"
+        "pending_after_departure_end": "Жөнелу аяқталғаннан кейін Pending мәртебесі",
+        "expired_with_successful_payment": "Сәтті төлемге қарамастан Expired мәртебесі"
       },
       "successful_paid": "Сәтті төленген сома",
       "free_seats": "Бос орындар",

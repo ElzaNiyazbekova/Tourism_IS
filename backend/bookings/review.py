@@ -46,7 +46,22 @@ def fix_review_booking(actor, booking_id):
             departure = Departure.objects.select_for_update(of=("self",)).get(pk=booking.departure_id)
             now = timezone.now()
 
-            if booking.status == Booking.COMPLETED and departure.end_at > now:
+            if (booking.status == Booking.EXPIRED
+                    and Payment.objects.filter(booking=booking, status=Payment.SUCCESS).exists()):
+                if departure.end_at <= now:
+                    target = Booking.COMPLETED
+                    released = 0
+                else:
+                    _ensure_no_active_duplicate(booking, [booking.pk])
+                    if departure.start_at > now:
+                        if departure.seats_available < booking.travelers_count:
+                            raise ApiError("review_capacity_exceeded", "errors.review.capacity_exceeded",
+                                           "There are not enough seats to restore this booking.", 409)
+                        departure.seats_available -= booking.travelers_count
+                        departure.save(update_fields=["seats_available"])
+                    target = Booking.CONFIRMED
+                    released = 0
+            elif booking.status == Booking.COMPLETED and departure.end_at > now:
                 has_successful_payment = Payment.objects.filter(booking=booking, status=Payment.SUCCESS).exists()
                 target = Booking.CONFIRMED if has_successful_payment else Booking.CANCELLED
                 released = 0
@@ -71,7 +86,7 @@ def fix_review_booking(actor, booking_id):
             old = {"status": booking.status,
                    "expires_at": booking.expires_at.isoformat() if booking.expires_at else None}
             booking.status = target
-            if target in (Booking.CANCELLED, Booking.EXPIRED, Booking.COMPLETED):
+            if target != Booking.PENDING:
                 booking.expires_at = None
             booking.save(update_fields=["status", "expires_at"])
             audit(actor, "status_change", "bookings", booking.pk, old,

@@ -59,7 +59,23 @@ class BookingReviewTests(TestCase):
         self.add_payment(self.booking, Payment.SUCCESS)
         response = self.manager_client.get(url)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(self.booking.booking_ref, [r["booking_ref"] for r in response.data["results"]])
+        row = next(r for r in response.data["results"] if r["booking_ref"] == self.booking.booking_ref)
+        self.assertEqual(row["exception_reason"], "expired_with_successful_payment")
+        self.assertEqual(row["suggested_status"], Booking.CONFIRMED)
+
+    def test_fix_expired_booking_with_successful_payment_restores_status_and_seats(self):
+        self.departure.seats_available = 6
+        self.departure.save(update_fields=["seats_available"])
+        self.add_payment(self.booking, Payment.SUCCESS)
+
+        response = self.manager_client.post(f"/api/admin/bookings/{self.booking.pk}/fix", {}, format="json")
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.booking.refresh_from_db()
+        self.departure.refresh_from_db()
+        self.assertEqual(self.booking.status, Booking.CONFIRMED)
+        self.assertIsNone(self.booking.expires_at)
+        self.assertEqual(self.departure.seats_available, 4)
 
     def test_review_queue_excludes_normal_expired_booking(self):
         url = "/api/admin/bookings/review"

@@ -245,7 +245,8 @@
       "exception": {
         "completed_before_departure_end": "Completed before the departure ended",
         "confirmed_after_departure_end": "Confirmed after the departure ended",
-        "pending_after_departure_end": "Pending after the departure ended"
+        "pending_after_departure_end": "Pending after the departure ended",
+        "expired_with_successful_payment": "Expired despite a successful payment"
       },
       "successful_paid": "Successful payments",
       "free_seats": "Free seats",

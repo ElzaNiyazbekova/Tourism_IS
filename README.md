@@ -38,7 +38,7 @@ Stack: Angular 20 + ngx-translate (frontend), Django 5 + Django REST Framework (
 | **5+ functions**: tour catalogue, booking with seat check, mock payment, favorites, guide cabinet, paid-tour reviews, booking exceptions | Works | [`frontend/src/app/app.routes.ts`](frontend/src/app/app.routes.ts), [`backend/bookings/`](backend/bookings/), [`backend/catalog/`](backend/catalog/) |
 | **Multi-language** (EN / RU / KK, runtime switch) | Works | [`frontend/public/i18n/`](frontend/public/i18n/) |
 | **Search** (keyword in title/description in all languages, filters by destination, dates, price) | Works | [`backend/catalog/views.py`](backend/catalog/views.py) |
-| **Admin panel** (role-protected bookings list, statistics, CSV export, exception queue, audit log) | Works (known issue: 1 failing review-queue test, see below) | [`backend/bookings/admin_views.py`](backend/bookings/admin_views.py), [`backend/bookings/audit_views.py`](backend/bookings/audit_views.py) |
+| **Admin panel** (role-protected bookings list, statistics, CSV export, exception queue, audit log) | Works | [`backend/bookings/admin_views.py`](backend/bookings/admin_views.py), [`backend/bookings/audit_views.py`](backend/bookings/audit_views.py) |
 
 ## How to run
 
@@ -118,5 +118,5 @@ python manage.py test
 
 ## Known issues
 
-- One Django test fails: the review queue should exclude expired bookings without a successful payment. Fix planned before the final.
+
 - Payments are simulated (mock), no real payment provider.

@@ -4,10 +4,9 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
 import { LanguageService } from './language.service';
-import { MfaChallenge, User } from './models';
+import { User } from './models';
 
 interface AuthResponse { access: string; refresh: string; user: User; }
-/** Set after the password step; the /mfa screen reads it. Kept in memory only (a page reload means: log in again). */
 const ACCESS = 'access_token';
 const REFRESH = 'refresh_token';
 
@@ -23,27 +22,16 @@ export class AuthService {
   /** false until the stored token has been checked (so guards do not redirect too early on reload). */
   readonly sessionReady = signal(false);
   private refreshing$: Observable<string> | null = null;
-  readonly pendingMfa = signal<MfaChallenge | null>(null);
-
   get accessToken(): string | null { return this.read(ACCESS); }
   get refreshToken(): string | null { return this.read(REFRESH); }
   hasToken(): boolean { return !!this.accessToken || !!this.refreshToken; }
 
-  /** Step 1: password. Never logs in by itself - it stores the MFA challenge for the /mfa screen. */
-  login(email: string, password: string): Observable<MfaChallenge> {
-    return this.http.post<MfaChallenge>('/api/auth/login', { email, password }).pipe(tap(c => this.pendingMfa.set(c)));
+  login(email: string, password: string): Observable<User> {
+    return this.http.post<AuthResponse>('/api/auth/login', { email, password }).pipe(tap(r => this.accept(r)), map(r => r.user));
   }
 
-  /** A new account must set up its authenticator app first, so it gets the same challenge as a first login. */
-  register(body: { email: string; password: string; full_name: string; phone: string; preferred_language: string }): Observable<MfaChallenge> {
-    return this.http.post<MfaChallenge>('/api/auth/register', body).pipe(tap(c => this.pendingMfa.set(c)));
-  }
-
-  /** Step 2: the 6-digit code. Only now are the JWTs issued and the user logged in. */
-  verifyMfa(code: string): Observable<User> {
-    const token = this.pendingMfa()?.mfa_token ?? '';
-    return this.http.post<AuthResponse>('/api/auth/mfa/verify', { mfa_token: token, code }).pipe(
-      tap(r => { this.pendingMfa.set(null); this.accept(r); }), map(r => r.user));
+  register(body: { email: string; password: string; full_name: string; phone: string; preferred_language: string }): Observable<User> {
+    return this.http.post<AuthResponse>('/api/auth/register', body).pipe(tap(r => this.accept(r)), map(r => r.user));
   }
 
   updateProfile(patch: Partial<Pick<User, 'full_name' | 'phone' | 'preferred_language'>>): Observable<User> {

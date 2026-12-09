@@ -1,7 +1,11 @@
 """
 Auth endpoints: register, login (with lockout), MFA verify, me.   Owner: Aitore (views), Amina A. (lockout, JWT, MFA)
 Token refresh uses simplejwt's TokenRefreshView (see urls.py).
+<<<<<<< Updated upstream
 Every role logs in in two steps (password, then a 6-digit authenticator code) - see accounts/mfa.py.
+=======
+MFA is currently disabled.
+>>>>>>> Stashed changes
 """
 from datetime import timedelta
 

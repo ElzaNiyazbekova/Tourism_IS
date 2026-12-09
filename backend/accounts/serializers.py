@@ -34,10 +34,18 @@ class RegisterSerializer(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """What the frontend may see about the logged-in user (never the hash or MFA secret)."""
+    """What the frontend may see about the logged-in user (never the password hash)."""
     role = serializers.CharField(source="role.name", read_only=True)
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "phone", "role", "preferred_language", "mfa_enabled", "created_at"]
-        read_only_fields = ["id", "email", "role", "mfa_enabled", "created_at"]
+        fields = [
+            "id", "email", "full_name", "phone", "role", "preferred_language",
+            # MFA disabled: "mfa_enabled",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id", "email", "role",
+            # MFA disabled: "mfa_enabled",
+            "created_at",
+        ]

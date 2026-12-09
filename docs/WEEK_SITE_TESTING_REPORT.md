@@ -64,7 +64,7 @@ Manager/admin получают CSV через `/api/admin/report/export?lang=...
 
 ## 9. Сценарий показа преподавателю
 1. Запустить `docker compose up --build`, открыть `http://localhost:4200`; сказать, что JWT-сессия передаётся в header. Ожидание: demo-сайт доступен.
-2. Войти admin@example.com / Demo#Tourism2026, при MFA получить код `python manage.py mfa_setup admin@example.com --show-code`; открыть Dashboard. Ожидание: 4 KPI и три графика.
+2. Войти admin@example.com / Demo#Tourism2026; открыть Dashboard. Ожидание: 4 KPI и три графика. <!-- MFA is disabled; the old mfa_setup instruction is intentionally commented out. -->
 3. На Dashboard выбрать диапазон дат; ожидание: KPI и графики перезагружаются.
 4. Открыть Bookings; проверить фильтр, поиск и статус; ожидание: нет дублей активной пары, Expired скрыт по умолчанию.
 5. Войти tourist1@example.com, создать бронирование без оплаты. Ожидание: Pending, место удержано.

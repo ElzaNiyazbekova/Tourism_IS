@@ -50,8 +50,8 @@ class User(AbstractBaseUser):
     phone = models.CharField(max_length=30, blank=True, default="")
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="users")
     preferred_language = models.CharField(max_length=2, choices=LANGUAGES, default="en")
-    # mfa_enabled = models.BooleanField(default=False)
-    # mfa_secret = models.CharField(max_length=64, blank=True, default="")   # TOTP secret (Phase 2)
+    mfa_enabled = models.BooleanField(default=False)  # Kept for database compatibility; MFA is disabled.
+    mfa_secret = models.CharField(max_length=64, blank=True, default="")
     failed_login_count = models.SmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)

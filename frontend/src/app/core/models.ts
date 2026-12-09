@@ -4,7 +4,8 @@ export type Lang = 'en' | 'ru' | 'kk';
 export interface User {
   id: number; email: string; full_name: string; phone: string;
   role: 'tourist' | 'guide' | 'manager' | 'analyst' | 'admin';
-  preferred_language: Lang; mfa_enabled: boolean;
+  preferred_language: Lang;
+  // MFA disabled: mfa_enabled: boolean;
 }
 /** Step 1 of login/register: the server asks for a 6-digit authenticator code (all roles). */
 export interface MfaChallenge {

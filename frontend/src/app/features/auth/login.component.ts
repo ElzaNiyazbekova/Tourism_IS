@@ -55,7 +55,9 @@ export class LoginComponent {
     this.error.set('');
     const { email, password } = this.form.getRawValue();
     this.auth.login(email, password).subscribe({
-      next: u => this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnUrl') || (u.role === 'guide' ? '/guide' : '/tours')),
+      next: () => this.router.navigate(['/verify-otp'], {
+        queryParams: { returnUrl: this.route.snapshot.queryParamMap.get('returnUrl') || null },
+      }),
       error: e => {
         const err = toApiError(e);
         this.error.set(errorText(this.translate, err.message_key, err.message));

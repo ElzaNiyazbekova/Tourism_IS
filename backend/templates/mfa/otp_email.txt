@@ -1,0 +1,11 @@
+Tourism Project
+
+Hello {{ full_name }},
+
+Use this verification code to complete your login:
+
+{{ otp }}
+
+This code expires in 5 minutes.
+
+If you did not try to log in, you can safely ignore this email and we recommend changing your password.

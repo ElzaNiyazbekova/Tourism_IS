@@ -3,6 +3,8 @@ roles, users, guides.   Owner: Elza (tables/constraints), Amina A. (lockout fiel
 Tourists are users with role = "tourist" (ER slide label: "CUSTOMERS / users").
 Integer primary keys; the PK column names (user_id, role_id ...) match db/create_tables.sql.
 """
+import uuid
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models import Q
@@ -50,11 +52,13 @@ class User(AbstractBaseUser):
     phone = models.CharField(max_length=30, blank=True, default="")
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="users")
     preferred_language = models.CharField(max_length=2, choices=LANGUAGES, default="en")
-    mfa_enabled = models.BooleanField(default=False)  # Kept for database compatibility; MFA is disabled.
+    mfa_enabled = models.BooleanField(default=True)
     mfa_secret = models.CharField(max_length=64, blank=True, default="")
     failed_login_count = models.SmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
+    username = models.CharField(max_length=150, null=True, blank=True, unique=True)
+    mfa_email = models.EmailField(max_length=254, blank=True, default="")
 
     last_login = None   # drop the column Django would add; we do not need it
 
@@ -98,3 +102,30 @@ class Guide(models.Model):
     @property
     def languages(self):
         return [c.strip() for c in self.languages_spoken.split(",") if c.strip()]
+
+
+class MfaChallenge(models.Model):
+    """Short-lived, single-use email OTP challenge. Only otp_hash is persisted."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_challenges")
+    otp_hash = models.CharField(max_length=128)
+    challenge_id = models.UUIDField(default=uuid.uuid4, unique=True, db_index=True, editable=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(db_index=True)
+    verification_attempts = models.SmallIntegerField(default=0)
+    resend_count = models.SmallIntegerField(default=0)
+    last_resend_at = models.DateTimeField(default=timezone.now)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    invalidated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "mfa_challenges"
+        indexes = [
+            models.Index(fields=["user", "consumed_at", "invalidated_at", "expires_at"], name="mfa_user_state_idx"),
+        ]
+
+    @property
+    def is_active(self):
+        now = timezone.now()
+        return not self.consumed_at and not self.invalidated_at and self.expires_at > now

@@ -9,10 +9,11 @@ Extra keys are added per error, e.g. `next_available_departure`, `locked_until`.
 | Method + path | Who | Body / query | Success | Errors |
 |---|---|---|---|---|
 | GET `/health`, `/api/health` | public | - | 200 `{status, db, time}` | 503 db down |
-| POST `/api/auth/register` | public | `email, password, full_name, phone?, preferred_language?` | 201 `{mfa_setup_required, mfa_token, secret, otpauth_uri, qr_svg}` (no JWT yet: scan the QR, then call `/auth/mfa/verify`) | 400 field_errors (unique, password_too_short / _too_common / _entirely_numeric) |
-| POST `/api/auth/login` | public | `email, password` | 200 `{mfa_required, mfa_token}`, or first time `{mfa_setup_required, mfa_token, secret, otpauth_uri, qr_svg}`. **No JWT yet, for every role.** | 401 `invalid_credentials`; **423 `account_locked`** after 5 failures (15 min) |
-| POST `/api/auth/mfa/verify` | public (needs `mfa_token`) | `mfa_token, code` (6-digit TOTP) | 200 `{access, refresh, user}` | 401 `mfa_invalid_code` / `mfa_token_invalid` (ticket valid 5 min); 423 `account_locked` (wrong codes count like wrong passwords); a code works once |
-| POST `/api/auth/refresh` | public | `refresh` | 200 `{access}` | 401 |
+| POST `/api/auth/register` | public | `email, password, full_name, phone?, preferred_language?` | 201 `{challenge_id, masked_email, expires_at, resend_available_at}`. **No JWT is issued.** | 400 field_errors (unique, password_too_short / _too_common / _entirely_numeric); 502 `email_delivery_failed` |
+| POST `/api/auth/login` | public | `email or username, password` | 200 `{challenge_id, masked_email, expires_at, resend_available_at}`. **No JWT is issued.** Administrator may use `username: admin`; OTP is delivered to `mfa_email`. | 400 `mfa_email_not_configured`; 401 `invalid_credentials`; 423 `account_locked`; 502 `email_delivery_failed` |
+| POST `/api/auth/verify-otp` | public | `challenge_id, otp` (exactly 6 numeric digits) | 200 `{access, refresh, user}` | 400 `invalid_challenge`, `challenge_expired`, `invalid_format`; 401 `invalid_otp`; 429 `too_many_attempts` |
+| POST `/api/auth/resend-otp` | public | `challenge_id` | 200 `{challenge_id, masked_email, expires_at, resend_available_at}` | 400 `invalid_challenge`; 429 `resend_cooldown` / `resend_limit`; 502 `email_delivery_failed` |
+| POST `/api/auth/logout` | public | - | 200 `{detail}`; frontend also clears stored JWTs | - |
 | GET / PATCH `/api/me` | logged in | PATCH: `full_name, phone, preferred_language` | 200 user | 401 |
 | GET `/api/destinations` | public | - | page of `{id, name, country}` | - |
 | GET `/api/tours` | public | `destination, price_min, price_max, date_from, date_to, guide_lang, ordering (price,-price,duration,-duration,next,rating), lang, page` | page of tour cards | 400 invalid filter |
@@ -41,5 +42,5 @@ Every admin change, booking creation and payment result is written to `audit_log
 ## Planned (frozen names so the frontend can start)
 | Phase | Endpoint |
 |---|---|
-| 2 | ~~MFA~~ done for ALL roles (see `/api/auth/mfa/verify`), more `/api/admin/*` (users, destinations) |
+| 2 | Email OTP MFA for ALL roles (see `/api/auth/verify-otp`), more `/api/admin/*` (users, destinations) |
 | 3 | GET `/api/search?q=&lang=` (tours, destinations, guides), GET `/api/guides/{id}`, POST `/api/bookings/{id}/cancel`, `/api/notifications`, `/api/reviews`, `/api/admin/audit-log`, guide dashboard |

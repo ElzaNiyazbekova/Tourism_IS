@@ -116,7 +116,8 @@ class Command(BaseCommand):
         now = timezone.now()
 
         # --- users: one per role + 5 tourists + guides ---------------------
-        User.objects.create_user("admin@example.com", DEMO_PASSWORD, "Demo Admin", role=Role.ADMIN)
+        User.objects.create_user("admin@example.com", DEMO_PASSWORD, "Demo Admin", role=Role.ADMIN,
+                                 username="admin", mfa_email="tourism.is.admins@gmail.com")
         User.objects.create_user("manager@example.com", DEMO_PASSWORD, "Demo Manager", role=Role.MANAGER, phone="+7 700 000 00 01")
         User.objects.create_user("analyst@example.com", DEMO_PASSWORD, "Demo Analyst", role=Role.ANALYST)
         tourists = [User.objects.create_user(f"tourist{i + 1}@example.com", DEMO_PASSWORD, name, role=Role.TOURIST,

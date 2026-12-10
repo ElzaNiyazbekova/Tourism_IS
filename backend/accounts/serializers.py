@@ -41,11 +41,9 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "email", "full_name", "phone", "role", "preferred_language",
-            # MFA disabled: "mfa_enabled",
             "created_at",
         ]
         read_only_fields = [
             "id", "email", "role",
-            # MFA disabled: "mfa_enabled",
             "created_at",
         ]

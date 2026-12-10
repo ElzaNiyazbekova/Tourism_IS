@@ -13,6 +13,7 @@ export const routes: Routes = [
   { path: 'tours/:id', loadComponent: () => import('./features/tours/tour-detail.component').then(m => m.TourDetailComponent) },
   { path: 'guides/:id', loadComponent: () => import('./features/guides/guide-profile.component').then(m => m.GuideProfileComponent) },
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
+  { path: 'verify-otp', loadComponent: () => import('./features/auth/verify-otp.component').then(m => m.VerifyOtpComponent) },
   { path: 'register', loadComponent: () => import('./features/auth/register.component').then(m => m.RegisterComponent) },
   { path: 'my-bookings', canActivate: [authGuard], loadComponent: () => import('./features/bookings/my-bookings.component').then(m => m.MyBookingsComponent) },
   { path: 'manage-bookings', canActivate: [roleGuard('tourist')], loadComponent: () => import('./features/flexbook/manage-bookings.component').then(m => m.ManageBookingsComponent) },

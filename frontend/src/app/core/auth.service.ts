@@ -7,6 +7,12 @@ import { LanguageService } from './language.service';
 import { User } from './models';
 
 interface AuthResponse { access: string; refresh: string; user: User; }
+export interface MfaChallengeResponse {
+  challenge_id: string;
+  masked_email: string;
+  expires_at: string;
+  resend_available_at: string;
+}
 const ACCESS = 'access_token';
 const REFRESH = 'refresh_token';
 
@@ -19,6 +25,7 @@ export class AuthService {
   readonly user = signal<User | null>(null);
   readonly isLoggedIn = computed(() => this.user() !== null);
   readonly role = computed(() => this.user()?.role ?? null);
+  readonly mfaChallenge = signal<MfaChallengeResponse | null>(null);
   /** false until the stored token has been checked (so guards do not redirect too early on reload). */
   readonly sessionReady = signal(false);
   private refreshing$: Observable<string> | null = null;
@@ -26,12 +33,29 @@ export class AuthService {
   get refreshToken(): string | null { return this.read(REFRESH); }
   hasToken(): boolean { return !!this.accessToken || !!this.refreshToken; }
 
-  login(email: string, password: string): Observable<User> {
-    return this.http.post<AuthResponse>('/api/auth/login', { email, password }).pipe(tap(r => this.accept(r)), map(r => r.user));
+  login(email: string, password: string): Observable<MfaChallengeResponse> {
+    return this.http.post<MfaChallengeResponse>('/api/auth/login', { email, password }).pipe(
+      tap(challenge => this.mfaChallenge.set(challenge)),
+    );
   }
 
-  register(body: { email: string; password: string; full_name: string; phone: string; preferred_language: string }): Observable<User> {
-    return this.http.post<AuthResponse>('/api/auth/register', body).pipe(tap(r => this.accept(r)), map(r => r.user));
+  verifyOtp(challengeId: string, otp: string): Observable<User> {
+    return this.http.post<AuthResponse>('/api/auth/verify-otp', { challenge_id: challengeId, otp }).pipe(
+      tap(r => { this.accept(r); this.mfaChallenge.set(null); }),
+      map(r => r.user),
+    );
+  }
+
+  resendOtp(challengeId: string): Observable<MfaChallengeResponse> {
+    return this.http.post<MfaChallengeResponse>('/api/auth/resend-otp', { challenge_id: challengeId }).pipe(
+      tap(challenge => this.mfaChallenge.set(challenge)),
+    );
+  }
+
+  register(body: { email: string; password: string; full_name: string; phone: string; preferred_language: string }): Observable<MfaChallengeResponse> {
+    return this.http.post<MfaChallengeResponse>('/api/auth/register', body).pipe(
+      tap(challenge => this.mfaChallenge.set(challenge)),
+    );
   }
 
   updateProfile(patch: Partial<Pick<User, 'full_name' | 'phone' | 'preferred_language'>>): Observable<User> {
@@ -61,9 +85,13 @@ export class AuthService {
   }
 
   logout(redirect = true): void {
+    this.http.post('/api/auth/logout', {}).subscribe({ error: () => undefined });
     this.clear();
+    this.mfaChallenge.set(null);
     if (redirect) this.router.navigate(['/login']);
   }
+
+  cancelMfa(): void { this.mfaChallenge.set(null); }
 
   private accept(r: AuthResponse): void {
     this.write(ACCESS, r.access);

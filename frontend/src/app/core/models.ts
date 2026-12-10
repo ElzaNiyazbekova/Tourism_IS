@@ -5,7 +5,6 @@ export interface User {
   id: number; email: string; full_name: string; phone: string;
   role: 'tourist' | 'guide' | 'manager' | 'analyst' | 'admin';
   preferred_language: Lang;
-  // MFA disabled: mfa_enabled: boolean;
 }
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[]; }
 

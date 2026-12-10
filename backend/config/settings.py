@@ -76,7 +76,7 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 # No project templates (API only). The engine is configured only because drf-spectacular renders the
 # Swagger UI page (/api/docs/) from its own packaged template.
-TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [], "APP_DIRS": True,
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [BASE_DIR / "templates"], "APP_DIRS": True,
               "OPTIONS": {"context_processors": []}}]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -134,6 +134,13 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 12,
     "EXCEPTION_HANDLER": "core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("DRF_ANON_THROTTLE_RATE", "30/min"),
+        "auth_login": env("MFA_LOGIN_THROTTLE_RATE", "10/min"),
+        "auth_verify": env("MFA_VERIFY_THROTTLE_RATE", "20/min"),
+        "auth_resend": env("MFA_RESEND_THROTTLE_RATE", "10/min"),
+    },
 }
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
@@ -196,8 +203,15 @@ CANCEL_MIN_DAYS_BEFORE = 3      # tourist may cancel up to 3 days before start
 CANCEL_UNDO_MINUTES = 10        # FlexBook: "I changed my mind" window after cancelling
 HANDOVER_OFFER_HOURS = 24       # FlexBook: how long a seat-handover offer stays open
 
-# Email goes to the console only (no real SMTP).
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Email delivery for MFA. Local development can use console output; production uses SMTP env vars.
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587") or "587")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", f"Tourism Project <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "Tourism Project <noreply@localhost>")
 
 LOGGING = {
     "version": 1,
